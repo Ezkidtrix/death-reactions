@@ -125,6 +125,7 @@ namespace videoplayer {
         soundInfo.pcmreadcallback = &VideoPlayer::PCMRead;
         soundInfo.userdata = this;
 
+        // m_length = soundInfo.length;
         m_samples = {};
         engine->m_system->createStream(nullptr, FMOD_OPENUSER, &soundInfo, &m_sound);
 
@@ -201,7 +202,6 @@ namespace videoplayer {
         plm_plane_t* frames[3] = {&frame->y, &frame->cb, &frame->cr};
 
         self->m_frame = frame->time;
-        // log::info("frame: {}", self->m_frame);
 
         for (int i = 0; i < 3; i++) {
             GLuint texture = self->m_textures[i];
@@ -218,12 +218,13 @@ namespace videoplayer {
 
     void VideoPlayer::audioCallback(plm_t* mpeg, plm_samples_t* samples, void* user) {
         VideoPlayer* self = (VideoPlayer*) user;
-        // log::info("Audio Samples: {}", samples->count);
+        // log::info("Audio Samples: {}, {}", samples->count, samples->time);
 
-        int frames = std::floor(samples->count / 192) - 1;
-        if (std::round(self->m_frame) >= frames) self->m_finished = true;
+        // float frames = samples->count - 0.5f;
+        float frames = plm_get_duration(mpeg);
+        if (self->m_frame >= frames) self->m_finished = true;
 
-        log::info("Frame: {}/{}", std::round(self->m_frame), frames);
+        log::info("Frame: {}/{}", self->m_frame, frames);
 
         for (unsigned int i = 0; i < samples->count * 2; i++) {
             self->m_samples.push(samples->interleaved[i]);

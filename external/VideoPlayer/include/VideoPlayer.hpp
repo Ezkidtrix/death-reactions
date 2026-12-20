@@ -58,6 +58,8 @@ namespace videoplayer {
         float m_volume = 1.0f;
 
         float m_frame = 0.f;
+        int m_length = 0;
+
         bool m_finished = false;
     public:
 

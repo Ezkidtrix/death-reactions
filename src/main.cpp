@@ -50,6 +50,19 @@ class $modify(MyPlayLayer, PlayLayer) {
     m_fields->m_pauseLayer->addChild(m_fields->m_video, 1000);
   }
 
+  void removeVideo() {
+    auto pauseLayer = this->getParent()->getChildByType<PauseLayer*>(0);
+    if (!pauseLayer) return;
+
+    if (
+      pauseLayer && this->m_isPaused && 
+      m_fields->m_video && m_fields->m_video->isFinished()
+    ) {
+      pauseLayer->removeChild(m_fields->m_video);
+      m_fields->m_video = nullptr;
+    }
+  }
+
   bool isPercent(int x) {
     return (
       x == 1 || x == 20 ||
@@ -95,17 +108,9 @@ class $modify(MyCCScheduler, CCScheduler) {
     auto video = playLayer->m_fields->m_video;
     if (!video) return;
 
-    auto pauseLayer = playLayer->getParent()->getChildByType<PauseLayer*>(0);
-    if (!pauseLayer) return;
-
     if (
-      pauseLayer && playLayer->m_isPaused && 
+      playLayer->m_isPaused && 
       video && video->isFinished()
-    ) {
-      if (!pauseLayer->getChildByType<videoplayer::VideoPlayer>(0)) return;
-
-      pauseLayer->removeChild(video);
-      playLayer->m_fields->m_video = nullptr;
-    }
+    ) playLayer->removeVideo();
   }
 };
