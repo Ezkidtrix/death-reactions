@@ -158,12 +158,6 @@ namespace videoplayer {
     void VideoPlayer::update(float delta) {
         if (!m_paused) plm_decode(m_stream, delta);
     }
-    // void VideoPlayer::update(float delta) {
-    //     if (!m_paused) plm_decode(m_stream, delta);
-    //     // plm_decode(m_stream, delta);
-
-    //     // if (plm_has_ended(m_stream)) m_finished = true;
-    // }
 
     void VideoPlayer::draw() {
         CC_NODE_DRAW_SETUP();
@@ -193,6 +187,9 @@ namespace videoplayer {
         m_channel->stop();
         m_sound->release();
         m_stopped = true;
+        
+        m_frame = 0.f;
+        log::info("Video exited!");
     }
 
     VideoPlayer::~VideoPlayer() {
@@ -201,8 +198,10 @@ namespace videoplayer {
 
     void VideoPlayer::videoCallback(plm_t* mpeg, plm_frame_t* frame, void* user) {
         VideoPlayer* self = (VideoPlayer*) user;
-
         plm_plane_t* frames[3] = {&frame->y, &frame->cb, &frame->cr};
+
+        self->m_frame = frame->time;
+        // log::info("frame: {}", self->m_frame);
 
         for (int i = 0; i < 3; i++) {
             GLuint texture = self->m_textures[i];
@@ -219,6 +218,12 @@ namespace videoplayer {
 
     void VideoPlayer::audioCallback(plm_t* mpeg, plm_samples_t* samples, void* user) {
         VideoPlayer* self = (VideoPlayer*) user;
+        // log::info("Audio Samples: {}", samples->count);
+
+        int frames = std::floor(samples->count / 192) - 1;
+        if (std::round(self->m_frame) >= frames) self->m_finished = true;
+
+        log::info("Frame: {}/{}", std::round(self->m_frame), frames);
 
         for (unsigned int i = 0; i < samples->count * 2; i++) {
             self->m_samples.push(samples->interleaved[i]);
@@ -249,10 +254,13 @@ namespace videoplayer {
 
     VideoPlayer* VideoPlayer::create(asp::fs::Path const& path, bool loop) {
         VideoPlayer* ret = new VideoPlayer;
+        ret->m_finished = false;
+        
         if (ret && ret->init(path, loop)) {
             ret->autorelease();
             return ret;
         }
+
         CC_SAFE_DELETE(ret);
         return nullptr;
     };
@@ -298,6 +306,6 @@ namespace videoplayer {
     }
 
     bool VideoPlayer::isFinished() {
-        return m_stopped;
+        return m_finished;
     }
 }

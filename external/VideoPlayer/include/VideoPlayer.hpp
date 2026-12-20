@@ -57,6 +57,7 @@ namespace videoplayer {
         bool m_stopped;
         float m_volume = 1.0f;
 
+        float m_frame = 0.f;
         bool m_finished = false;
     public:
 

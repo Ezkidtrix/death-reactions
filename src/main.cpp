@@ -1,6 +1,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/binding/PauseLayer.hpp>
+#include <Geode/modify/CCScheduler.hpp>
 
 #include <Geode/cocos/CCDirector.h>
 #include <VideoPlayer.hpp>
@@ -10,29 +11,17 @@ using namespace geode::prelude;
 class $modify(MyPlayLayer, PlayLayer) {
   struct Fields {
     videoplayer::VideoPlayer* m_video;
-    PauseLayer* pauseLayer;
+    PauseLayer* m_pauseLayer;
   };
-
-  void postUpdate(float dt) {
-    PlayLayer::postUpdate(dt);
-
-    if (!m_fields->pauseLayer || !m_fields->m_video) return;
-    log::info("Video Done: {}", m_fields->m_video->isFinished());
-
-    if (m_fields->m_video && m_fields->m_video->isFinished()) {
-      m_fields->pauseLayer->removeChild(m_fields->m_video);
-      m_fields->m_video = nullptr;
-    }
-  }
 
   void destroyPlayer(PlayerObject* player, GameObject* object) {
     PlayLayer::destroyPlayer(player, object);
-    int percent = this->getCurrentPercentInt();
 
-    if (player && player->m_isDead && player->isVanillaPlayer() && isPercent(percent)) {
-      this->pauseGame(false);
-      playVideo(percent);
-    }
+    int percent = this->getCurrentPercentInt();
+    if (
+      player && player->m_isDead && 
+      player->isVanillaPlayer() && isPercent(percent)
+    ) playVideo(percent);
   }
 
   void playVideo(int percent) {
@@ -41,23 +30,24 @@ class $modify(MyPlayLayer, PlayLayer) {
     m_fields->m_video = videoplayer::VideoPlayer::create(
       Mod::get()->getResourcesDir() / getName(percent), false
     );
-
     if (!m_fields->m_video) return;
+
+    this->pauseGame(false);
     auto scl = CCDirector::sharedDirector()->getWinSize();
 
     m_fields->m_video->setVolume(1.5f);
     m_fields->m_video->setZOrder(1000);
     
-    m_fields->m_video->setWidth(scl.width / 1.5f);
+    m_fields->m_video->setWidth(scl.width / 1.25f);
     m_fields->m_video->setPosition({
       scl.width / 2,
       scl.height / 2
     });
 
-    m_fields->pauseLayer = this->getParent()->getChildByType<PauseLayer*>(0);
-    if (!m_fields->pauseLayer) return;
+    m_fields->m_pauseLayer = this->getParent()->getChildByType<PauseLayer*>(0);
+    if (!m_fields->m_pauseLayer) return;
 
-    m_fields->pauseLayer->addChild(m_fields->m_video, 1000);
+    m_fields->m_pauseLayer->addChild(m_fields->m_video, 1000);
   }
 
   bool isPercent(int x) {
@@ -70,7 +60,7 @@ class $modify(MyPlayLayer, PlayLayer) {
 
   std::string getName(int x) {
     std::vector<int> percents = {
-      1, 20, 45, 55, 82, 92
+      1, 45, 20, 92, 55, 82
     };
     std::vector<std::string> files = {
       "acheron-1%.mpg",
@@ -92,13 +82,30 @@ class $modify(MyPlayLayer, PlayLayer) {
   }
 };
 
-class $modify(MyPauseLayer, PauseLayer) {
+class $modify(MyCCScheduler, CCScheduler) {
   void update(float dt) {
-    PauseLayer::update(dt);
+    CCScheduler::update(dt);
 
-    auto originalLayer = PlayLayer::get();
-    if (!originalLayer) return;
-    
-    auto playLayer = static_cast<MyPlayLayer*>(PlayLayer::get());
+    auto baseLayer = PlayLayer::get();
+    if (!baseLayer) return;
+
+    auto playLayer = static_cast<MyPlayLayer*>(baseLayer);
+    if (!playLayer) return;
+
+    auto video = playLayer->m_fields->m_video;
+    if (!video) return;
+
+    auto pauseLayer = playLayer->getParent()->getChildByType<PauseLayer*>(0);
+    if (!pauseLayer) return;
+
+    if (
+      pauseLayer && playLayer->m_isPaused && 
+      video && video->isFinished()
+    ) {
+      if (!pauseLayer->getChildByType<videoplayer::VideoPlayer>(0)) return;
+
+      pauseLayer->removeChild(video);
+      playLayer->m_fields->m_video = nullptr;
+    }
   }
 };
