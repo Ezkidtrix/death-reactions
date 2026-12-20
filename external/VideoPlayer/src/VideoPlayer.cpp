@@ -224,7 +224,7 @@ namespace videoplayer {
         float frames = plm_get_duration(mpeg);
         if (self->m_frame >= frames) self->m_finished = true;
 
-        log::info("Frame: {}/{}", self->m_frame, frames);
+        // log::info("Frame: {}/{}", self->m_frame, frames);
 
         for (unsigned int i = 0; i < samples->count * 2; i++) {
             self->m_samples.push(samples->interleaved[i]);
