@@ -1,0 +1,27 @@
+{
+	"geode": "6.1.0",
+	"gd": {
+		"win": "2.2091",
+		"android": "2.2091",
+		"mac": "2.2091",
+		"ios": "2.2091"
+	},
+	"id": "ezkidtrix.death-reactions",
+	"name": "death-reactions",
+	"version": "v1.0.0",
+	"developer": "Ezkidtrix",
+	"description": "plays an iconic reaction upon certain deaths!",
+	"dependencies": {
+		"geode.node-ids": ">=v1.23.3"
+	},
+	"resources": {
+		"files": [
+			"resources/acheron-1%.mpg",
+			"resources/cycles-45%.mpg",
+			"resources/heliopolis-20%.mpg",
+			"resources/phobos-92%.mpg",
+			"resources/random-55%.mpg",
+			"resources/sakupen_circles-82%.mpg"
+		]
+	}
+}
