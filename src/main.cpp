@@ -1,3 +1,4 @@
+#include "Geode/loader/SettingV3.hpp"
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/binding/PauseLayer.hpp>
@@ -8,6 +9,14 @@
 
 using namespace geode::prelude;
 
+struct Settings {
+  bool enabled = true;
+
+  float scale = 1.5f;
+  float volume = 1.5f;
+};
+static Settings settings;
+
 class $modify(MyPlayLayer, PlayLayer) {
   struct Fields {
     videoplayer::VideoPlayer* m_video;
@@ -16,6 +25,7 @@ class $modify(MyPlayLayer, PlayLayer) {
 
   void destroyPlayer(PlayerObject* player, GameObject* object) {
     PlayLayer::destroyPlayer(player, object);
+    if (!settings.enabled) return;
 
     int percent = this->getCurrentPercentInt();
     if (
@@ -25,6 +35,7 @@ class $modify(MyPlayLayer, PlayLayer) {
   }
 
   void playVideo(int percent) {
+    if (!settings.enabled) return;
     auto* parent = this->getParent();
 
     m_fields->m_video = videoplayer::VideoPlayer::create(
@@ -35,10 +46,10 @@ class $modify(MyPlayLayer, PlayLayer) {
     this->pauseGame(false);
     auto scl = CCDirector::sharedDirector()->getWinSize();
 
-    m_fields->m_video->setVolume(1.5f);
+    m_fields->m_video->setVolume(settings.volume);
     m_fields->m_video->setZOrder(1000);
     
-    m_fields->m_video->setWidth(scl.width / 1.25f);
+    m_fields->m_video->setWidth(scl.width / settings.scale);
     m_fields->m_video->setPosition({
       scl.width / 2,
       scl.height / 2
@@ -98,6 +109,7 @@ class $modify(MyPlayLayer, PlayLayer) {
 class $modify(MyCCScheduler, CCScheduler) {
   void update(float dt) {
     CCScheduler::update(dt);
+    if (!settings.enabled) return;
 
     auto baseLayer = PlayLayer::get();
     if (!baseLayer) return;
@@ -114,3 +126,23 @@ class $modify(MyCCScheduler, CCScheduler) {
     ) playLayer->removeVideo();
   }
 };
+
+$on_mod(Loaded) {
+  auto mod = Mod::get();
+
+  settings.enabled = mod->getSettingValue<bool>("enable-mod");
+
+  settings.scale = mod->getSettingValue<float>("scale");
+  settings.volume = mod->getSettingValue<float>("volume");
+
+  listenForSettingChanges<bool>("enable-mod", [](bool val) {
+    settings.enabled = val;
+  });
+
+  listenForSettingChanges<float>("scale", [](float val) {
+    settings.scale = val;
+  });
+  listenForSettingChanges<float>("volume", [](float val) {
+    settings.volume = val;
+  });
+}
