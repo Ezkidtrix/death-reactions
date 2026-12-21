@@ -11,6 +11,7 @@
 	"version": "v1.0.0",
 	"developer": "Ezkidtrix",
 	"description": "plays an iconic reaction upon certain deaths!",
+	"tags": ["joke", "content", "customization", "universal", "enhancement"],
 	"dependencies": {
 		"geode.node-ids": ">=v1.23.3"
 	},
