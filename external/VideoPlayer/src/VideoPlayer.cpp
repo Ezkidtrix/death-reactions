@@ -190,7 +190,6 @@ namespace videoplayer {
         m_stopped = true;
         
         m_frame = 0.f;
-        log::info("Video exited!");
     }
 
     VideoPlayer::~VideoPlayer() {

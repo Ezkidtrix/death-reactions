@@ -1,8 +1,8 @@
-#include "Geode/loader/SettingV3.hpp"
+#include "Geode/cocos/cocoa/CCObject.h"
 #include <Geode/Geode.hpp>
+#include <Geode/loader/SettingV3.hpp>
 #include <Geode/modify/PlayLayer.hpp>
-#include <Geode/binding/PauseLayer.hpp>
-#include <Geode/modify/CCScheduler.hpp>
+#include <Geode/modify/PauseLayer.hpp>
 
 #include <Geode/cocos/CCDirector.h>
 #include <VideoPlayer.hpp>
@@ -10,10 +10,10 @@
 using namespace geode::prelude;
 
 struct Settings {
-  bool enabled = true;
+  bool m_enabled = true;
 
-  float scale = 1.5f;
-  float volume = 1.5f;
+  float m_scale = 1.5f;
+  float m_volume = 1.5f;
 };
 static Settings settings;
 
@@ -25,7 +25,7 @@ class $modify(MyPlayLayer, PlayLayer) {
 
   void destroyPlayer(PlayerObject* player, GameObject* object) {
     PlayLayer::destroyPlayer(player, object);
-    if (!settings.enabled) return;
+    if (!settings.m_enabled) return;
 
     int percent = this->getCurrentPercentInt();
     if (
@@ -35,21 +35,22 @@ class $modify(MyPlayLayer, PlayLayer) {
   }
 
   void playVideo(int percent) {
-    if (!settings.enabled) return;
-    auto* parent = this->getParent();
+    if (!settings.m_enabled) return;
+    this->pauseGame(false);
 
     m_fields->m_video = videoplayer::VideoPlayer::create(
       Mod::get()->getResourcesDir() / getName(percent), false
     );
     if (!m_fields->m_video) return;
 
-    this->pauseGame(false);
     auto scl = CCDirector::sharedDirector()->getWinSize();
 
-    m_fields->m_video->setVolume(settings.volume);
+    m_fields->m_video->setVolume(settings.m_volume);
+    m_fields->m_video->setID("dr-video");
     m_fields->m_video->setZOrder(1000);
     
-    m_fields->m_video->setWidth(scl.width / settings.scale);
+    m_fields->m_video->setContentSize({ scl.width, scl.height });
+    m_fields->m_video->setScale(settings.m_scale);
     m_fields->m_video->setPosition({
       scl.width / 2,
       scl.height / 2
@@ -106,10 +107,18 @@ class $modify(MyPlayLayer, PlayLayer) {
   }
 };
 
-class $modify(MyCCScheduler, CCScheduler) {
-  void update(float dt) {
-    CCScheduler::update(dt);
-    if (!settings.enabled) return;
+class $modify(MyPauseLayer, PauseLayer) {
+  void customSetup() {
+    PauseLayer::customSetup();
+    this->schedule(schedule_selector(MyPauseLayer::checkVideo), 0.25f);
+
+    this->addOnExitCallback([this]() {
+      this->unschedule(schedule_selector(MyPauseLayer::checkVideo));
+    });
+  }
+
+  void checkVideo(float dt) {
+    if (!settings.m_enabled) return;
 
     auto baseLayer = PlayLayer::get();
     if (!baseLayer) return;
@@ -129,20 +138,19 @@ class $modify(MyCCScheduler, CCScheduler) {
 
 $on_mod(Loaded) {
   auto mod = Mod::get();
+  settings.m_enabled = mod->getSettingValue<bool>("enable-mod");
 
-  settings.enabled = mod->getSettingValue<bool>("enable-mod");
-
-  settings.scale = mod->getSettingValue<float>("scale");
-  settings.volume = mod->getSettingValue<float>("volume");
+  settings.m_scale = mod->getSettingValue<float>("scale");
+  settings.m_volume = mod->getSettingValue<float>("volume");
 
   listenForSettingChanges<bool>("enable-mod", [](bool val) {
-    settings.enabled = val;
+    settings.m_enabled = val;
   });
 
   listenForSettingChanges<float>("scale", [](float val) {
-    settings.scale = val;
+    settings.m_scale = val;
   });
   listenForSettingChanges<float>("volume", [](float val) {
-    settings.volume = val;
+    settings.m_volume = val;
   });
 }
